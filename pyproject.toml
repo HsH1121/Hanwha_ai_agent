@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.29.0",
     "langchain>=1.5.2",
     "langchain-openai>=1.8.7",
+    "langchain-text-splitters>=1.2.0",
     "olefile>=0.47",
     "openai>=3.61.0",
     "pydantic>=2.14.4",
