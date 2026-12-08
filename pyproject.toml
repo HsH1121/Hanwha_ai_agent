@@ -7,6 +7,8 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
+    "langchain>=1.5.2",
+    "langchain-openai>=1.8.7",
     "openai>=3.61.0",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
@@ -24,3 +26,6 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# langchain과 함께 깔린 langsmith가 pytest 플러그인을 자동 등록한다. 쓰지 않으므로 끈다
+# (켜 두면 시작할 때 langsmith 전체를 assertion rewrite해서, 느린 D: 드라이브에서 몇 분씩 멈춘다)
+addopts = "-p no:langsmith_plugin"
