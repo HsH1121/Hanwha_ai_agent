@@ -5,11 +5,14 @@ from fastapi import APIRouter, HTTPException, Path, status
 
 from app.config import HISTORY_TOKEN_BUDGET, SYSTEM_PROMPT
 from app.conversation import Conversation, ConversationError
+from app.guards import check_answer, leaks_prompt, looks_like_injection
+from app.history import count_messages, trim_by_tokens
 from app.llm import LLMError, generate_answer
 from app.models import SESSION_ID_PATTERN, ChatRequest, ChatResponse, Message
-from app.history import count_messages, trim_by_tokens
-from app.guards import check_answer, leaks_prompt, looks_like_injection
 from app.schemas import ChatAnswer
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/chat", tags=["chat"])
 
 BLOCKED_ANSWER = ChatAnswer(
     answer="죄송하지만 그 요청은 도와드릴 수 없습니다. 사내 규정에 대해 질문해 주세요.",
@@ -17,9 +20,6 @@ BLOCKED_ANSWER = ChatAnswer(
     found_in_rules=False,
     sources=[],
 )
-
-logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/chat", tags=["chat"])
 
 
 def open_conversation(session_id: str) -> Conversation:
@@ -48,15 +48,16 @@ async def chat(req: ChatRequest):
     )
     try:
         result, _ = await generate_answer(to_send)  # 사용량(두 번째 값)은 6장 평가에서 쓴다
-        if leaks_prompt(result.answer, SYSTEM_PROMPT):
-            logger.warning("[%s] 시스템 프롬프트 유출 차단", req.session_id)
-            result = BLOCKED_ANSWER
-        problems = check_answer(result)
-        if problems:
-            logger.warning("[%s] 답변 점검 경고: %s", req.session_id, problems)
     except LLMError as e:
         logger.exception("[%s] LLM 호출 실패", req.session_id)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+
+    if leaks_prompt(result.answer, SYSTEM_PROMPT):
+        logger.warning("[%s] 시스템 프롬프트 유출 차단", req.session_id)
+        result = BLOCKED_ANSWER
+    problems = check_answer(result)
+    if problems:
+        logger.warning("[%s] 답변 점검 경고: %s", req.session_id, problems)
 
     conv.add("assistant", result.answer)
     conv.save()

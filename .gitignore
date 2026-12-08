@@ -13,7 +13,9 @@ wheels/
 .env
 
 # Logs
-*.log
+data/*.log
 
 # Conversation history (8장 5-5: 공유하지 않는다)
 data/conversations/
+
+evals/results/
