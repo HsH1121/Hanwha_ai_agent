@@ -27,13 +27,19 @@ def clean_question(inputs: dict) -> dict:
         raise ValueError("질문이 비어 있다")
     return {**inputs, "question": question}
 
+# app/rag/chain.py — 추가하는 함수 (build_rag_chain 위에)
+def build_retriever(k: int = TOP_K):
+    """질문(str) → 조항 k개. STEP 04에서 검색 방법을 하나씩 바꿔 끼울 자리다."""
+    return get_vectorstore().as_retriever(search_kwargs={"k": k})
+
+
 def build_rag_chain(k: int = TOP_K):
     """{"question"} → 조항 검색 → 메시지 조립 → 구조화 답변.
 
     결과 딕셔너리에 question, docs(검색된 조항), messages, answer(ChatAnswer, 사용량),
     articles(검색된 조항 번호 목록)가 모두 남는다.
     """
-    retriever = get_vectorstore().as_retriever(search_kwargs={"k": k})
+    retriever = build_retriever(k)
     return (
         clean_question
         | RunnablePassthrough.assign(docs=itemgetter("question") | retriever)
