@@ -4,7 +4,8 @@ from operator import itemgetter
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough, chain
 
-from app.config import SYSTEM_PROMPT, TOP_K
+from app.config import SEARCH_MODE, SYSTEM_PROMPT, TOP_K
+from app.rag.hybrid import build_hybrid_retriever, get_keyword_search
 from app.llm import generate_answer
 from app.prompts import load_prompt
 from app.rag.store import get_vectorstore
@@ -28,9 +29,14 @@ def clean_question(inputs: dict) -> dict:
     return {**inputs, "question": question}
 
 # app/rag/chain.py — 추가하는 함수 (build_rag_chain 위에)
-def build_retriever(k: int = TOP_K):
-    """질문(str) → 조항 k개. STEP 04에서 검색 방법을 하나씩 바꿔 끼울 자리다."""
-    return get_vectorstore().as_retriever(search_kwargs={"k": k})
+def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE):
+    """질문(str) → 조항 k개. search로 검색 방법을 고른다."""
+    store = get_vectorstore()
+    if search == "hybrid":
+        return build_hybrid_retriever(store, k=k)
+    if search == "keyword":
+        return RunnableLambda(lambda q: get_keyword_search().search(q, k=k), name="keyword_search")
+    return store.as_retriever(search_kwargs={"k": k})
 
 
 def build_rag_chain(k: int = TOP_K):
