@@ -9,3 +9,16 @@
 2026-12-22 15:22,v0.4-hybrid,32,k=4 search=hybrid,0.969,0.893,0.932,0.38
 2026-12-22 16:19,v0.4-keyword,32,k=4 search=keyword,0.938,0.875,0.896,0.08
 2026-12-22 16:19,v0.4-hybrid,32,k=4 search=hybrid,0.969,0.893,0.932,0.31
+2026-12-24 12:32,v0.4-vector-rewrite,32,k=4 search=vector,0.875,0.802,0.854,0.35
+2026-12-24 12:32,v0.4-hybrid-rewrite,32,k=4 search=hybrid,0.969,0.893,0.932,0.27
+2026-12-24 12:32,v0.4-hybrid-multi,32,k=4 search=hybrid,0.969,0.893,0.932,0.27
+2026-12-24 14:49,v0.4-vector-rewrite,32,k=4 search=vector rewrite=rewrite,1.000,0.849,0.943,1.61
+2026-12-24 14:49,v0.4-hybrid-rewrite,32,k=4 search=hybrid rewrite=rewrite,1.000,0.964,0.964,1.56
+2026-12-24 14:49,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,0.969,0.922,0.948,1.67
+2026-12-24 15:05,v0.4-vector-rewrite,32,k=4 search=vector rewrite=rewrite,1.000,0.828,0.943,1.74
+2026-12-24 15:06,v0.4-hybrid-rewrite,32,k=4 search=hybrid rewrite=rewrite,1.000,0.948,0.953,1.54
+2026-12-24 15:07,v0.4-hybrid-rewrite,32,k=4 search=hybrid rewrite=rewrite,1.000,0.948,0.964,1.71
+2026-12-24 15:08,v0.4-hybrid-rewrite,32,k=4 search=hybrid rewrite=rewrite,1.000,0.943,0.964,1.52
+2026-12-24 15:09,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.932,0.979,1.75
+2026-12-24 15:10,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.964,0.979,1.73
+2026-12-24 15:11,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.948,0.979,1.63

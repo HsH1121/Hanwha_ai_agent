@@ -4,8 +4,9 @@ from operator import itemgetter
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough, chain
 
-from app.config import SEARCH_MODE, SYSTEM_PROMPT, TOP_K
-from app.rag.hybrid import build_hybrid_retriever, get_keyword_search
+from app.config import QUERY_REWRITE, SEARCH_MODE, SYSTEM_PROMPT, TOP_K
+from app.rag.hybrid import build_hybrid_retriever, get_keyword_search, rrf
+from app.rag.rewrite import multi_queries, rewrite_query
 from app.llm import generate_answer
 from app.prompts import load_prompt
 from app.rag.store import get_vectorstore
@@ -29,14 +30,27 @@ def clean_question(inputs: dict) -> dict:
     return {**inputs, "question": question}
 
 # app/rag/chain.py — 추가하는 함수 (build_rag_chain 위에)
-def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE):
-    """질문(str) → 조항 k개. search로 검색 방법을 고른다."""
+def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE, rewrite: str = QUERY_REWRITE):
+    """질문(str) → 조항 k개. search로 검색 방법을, rewrite로 질문 다시 쓰기를 고른다."""
     store = get_vectorstore()
     if search == "hybrid":
-        return build_hybrid_retriever(store, k=k)
-    if search == "keyword":
-        return RunnableLambda(lambda q: get_keyword_search().search(q, k=k), name="keyword_search")
-    return store.as_retriever(search_kwargs={"k": k})
+        base = build_hybrid_retriever(store, k=k)
+    elif search == "keyword":
+        base = RunnableLambda(lambda q: get_keyword_search().search(q, k=k), name="keyword_search")
+    else:
+        base = store.as_retriever(search_kwargs={"k": k})
+    if rewrite == "none":
+        return base
+
+    async def retrieve(question: str) -> list[Document]:
+        if rewrite == "rewrite":  # 원래 질문 + 규정 용어로 바꾼 질문
+            queries = [question, await rewrite_query(question)]
+        else:  # multi: 원래 질문 + 다른 관점의 질문 3개
+            queries = await multi_queries(question)
+        rankings = await base.abatch(queries)  # 질문이 여러 개면 한꺼번에 검색한다
+        return rrf(rankings)[:k]
+
+    return RunnableLambda(retrieve, name="retrieve_with_rewrite")
 
 
 def build_rag_chain(k: int = TOP_K):
