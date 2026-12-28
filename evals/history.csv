@@ -22,3 +22,7 @@
 2026-12-24 15:09,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.932,0.979,1.75
 2026-12-24 15:10,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.964,0.979,1.73
 2026-12-24 15:11,v0.4-hybrid-multi,32,k=4 search=hybrid rewrite=multi,1.000,0.948,0.979,1.63
+2026-12-28 10:56,v0.4-hybrid-flash,32,k=4 search=hybrid rewrite=none reranker=flashrank,0.281,0.141,0.245,1.14
+2026-12-28 10:57,v0.4-hybrid-ce,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.35
+2026-12-28 10:59,v0.4-hybrid-rewrite-flash,32,k=4 search=hybrid rewrite=rewrite reranker=flashrank,0.188,0.112,0.172,2.71
+2026-12-28 11:03,v0.4-hybrid-rewrite-ce,32,k=4 search=hybrid rewrite=rewrite reranker=cross-encoder,1.000,0.969,0.964,7.35

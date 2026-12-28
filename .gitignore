@@ -22,3 +22,5 @@ data/vectordb/
 data/practice_*/
 
 evals/results/
+
+models/

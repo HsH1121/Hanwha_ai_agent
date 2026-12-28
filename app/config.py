@@ -23,3 +23,9 @@ TOP_K = int(os.getenv("TOP_K", "4"))
 # STEP 04 — 검색 방법 설정
 SEARCH_MODE = os.getenv("SEARCH_MODE", "vector")  # vector | keyword | hybrid
 QUERY_REWRITE = os.getenv("QUERY_REWRITE", "none")  # none | rewrite | multi
+
+RERANKER = os.getenv("RERANKER", "none")  # none | flashrank | cross-encoder
+FETCH_K = int(os.getenv("FETCH_K", "12"))  # 리랭커에 넘길 후보 수
+CROSS_ENCODER_MODEL = os.getenv("CROSS_ENCODER_MODEL", "BAAI/bge-reranker-v2-m3")
+FLASHRANK_MODEL = os.getenv("FLASHRANK_MODEL", "ms-marco-MultiBERT-L-12")
+MODEL_DIR = os.getenv("MODEL_DIR", "models")  # 내려받은 리랭커 모델을 둘 폴더
