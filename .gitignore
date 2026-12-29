@@ -24,3 +24,5 @@ data/practice_*/
 evals/results/
 
 models/
+data/ragas_samples.jsonl
+data/vectordb_v04/

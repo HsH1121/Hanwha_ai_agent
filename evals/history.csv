@@ -26,3 +26,17 @@
 2026-12-28 10:57,v0.4-hybrid-ce,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.35
 2026-12-28 10:59,v0.4-hybrid-rewrite-flash,32,k=4 search=hybrid rewrite=rewrite reranker=flashrank,0.188,0.112,0.172,2.71
 2026-12-28 11:03,v0.4-hybrid-rewrite-ce,32,k=4 search=hybrid rewrite=rewrite reranker=cross-encoder,1.000,0.969,0.964,7.35
+2026-12-28 11:20,v0.4-ce-fetch6,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.65
+2026-12-28 11:22,v0.4-ce-fetch12,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.55
+2026-12-28 11:49,v0.4-ce-fetch20,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.02
+2026-12-28 11:53,v0.4-ce-fetch20,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.964,3.64
+2026-12-28 11:56,v0.4-rewrite-noexample,32,k=4 search=hybrid rewrite=rewrite reranker=none,1.000,0.945,0.964,1.69
+2026-12-28 12:09,v0.4-ce-fetch6,32,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.984,0.964,1.85
+2026-12-28 14:31,check,32,k=4 search=keyword rewrite=none reranker=none,0.938,0.875,0.896,0.08
+2026-12-28 14:38,check,32,k=4 search=keyword rewrite=none reranker=none,0.938,0.891,0.896,0.11
+2026-12-29 09:32,v0.4-r-vector,35,k=4 search=vector rewrite=none reranker=none,0.886,0.805,0.867,0.34
+2026-12-29 09:32,v0.4-r-header,35,k=4 search=vector rewrite=none reranker=none,0.943,0.843,0.905,0.28
+2026-12-29 09:33,v0.4-r-hybrid,35,k=4 search=hybrid rewrite=none reranker=none,0.971,0.871,0.919,0.29
+2026-12-29 09:34,v0.4-r-hybrid-rewrite,35,k=4 search=hybrid rewrite=rewrite reranker=none,1.000,0.910,0.971,1.52
+2026-12-29 09:36,v0.4-r-hybrid-ce,35,k=4 search=hybrid rewrite=none reranker=cross-encoder,1.000,0.964,0.967,3.11
+2026-12-29 09:38,v0.4-r-hybrid-rewrite-ce,35,k=4 search=hybrid rewrite=rewrite reranker=cross-encoder,1.000,0.952,0.967,4.32

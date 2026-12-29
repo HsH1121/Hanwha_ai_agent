@@ -2,14 +2,14 @@
 from operator import itemgetter
 
 from langchain_core.documents import Document
-from langchain_core.runnables import RunnableLambda, RunnablePassthrough, chain
+from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 
 from app.config import FETCH_K, QUERY_REWRITE, RERANKER, SEARCH_MODE, SYSTEM_PROMPT, TOP_K
-from app.rag.hybrid import build_hybrid_retriever, get_keyword_search, rrf
-from app.rag.rerank import arerank
-from app.rag.rewrite import multi_queries, rewrite_query
 from app.llm import generate_answer
 from app.prompts import load_prompt
+from app.rag.hybrid import build_hybrid_retriever, get_keyword_search, rrf
+from app.rag.rerank import arerank
+from app.rag.rewrite import condense_question, multi_queries, rewrite_query
 from app.rag.store import get_vectorstore
 
 
@@ -17,20 +17,14 @@ def format_docs(docs: list[Document]) -> str:
     """검색된 조항들을 프롬프트에 넣을 글 하나로 만든다."""
     return "\n\n".join(d.page_content for d in docs)
 
+
 def build_messages(inputs: dict) -> list[dict[str, str]]:
-    """grounded.md에 검색된 조항을 채워 메시지를 조립한다. (STEP 02 build_messages와 같은 모양)"""
+    """grounded.md에 검색된 조항을 채워 메시지를 조립한다. 질문은 다시 쓴 질문(standalone)을 쓴다."""
     system = load_prompt("grounded", system=SYSTEM_PROMPT, regulations=format_docs(inputs["docs"]))
-    return [{"role": "system", "content": system}, {"role": "user", "content": inputs["question"]}]
+    question = inputs.get("standalone") or inputs["question"]
+    return [{"role": "system", "content": system}, {"role": "user", "content": question}]
 
-@chain
-def clean_question(inputs: dict) -> dict:
-    """질문 앞뒤 공백을 지우고, 빈 질문이면 에러 처리."""
-    question = inputs["question"].strip()
-    if not question:
-        raise ValueError("질문이 비어 있다")
-    return {**inputs, "question": question}
 
-# app/rag/chain.py — 추가하는 함수 (build_rag_chain 위에)
 def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE, rewrite: str = QUERY_REWRITE, reranker: str = RERANKER):
     """질문(str) → 조항 k개. 설정에 따라 질문 다시 쓰기 · 하이브리드 검색 · 리랭커를 켜고 끈다."""
     store = get_vectorstore()
@@ -41,6 +35,7 @@ def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE, rewrite: str = QU
         base = RunnableLambda(lambda q: get_keyword_search().search(q, k=pool), name="keyword_search")  # 4장
     else:
         base = store.as_retriever(search_kwargs={"k": pool})  # STEP 03
+
     async def retrieve(question: str) -> list[Document]:
         if rewrite == "rewrite":  # 5장: 원래 질문 + 규정 용어로 바꾼 질문
             queries = [question, await rewrite_query(question)]
@@ -57,17 +52,20 @@ def build_retriever(k: int = TOP_K, search: str = SEARCH_MODE, rewrite: str = QU
     return RunnableLambda(retrieve, name="retrieve")
 
 
-def build_rag_chain(k: int = TOP_K):
-    """{"question"} → 조항 검색 → 메시지 조립 → 구조화 답변.
+async def make_standalone(inputs: dict) -> str:
+    """앞 대화(history)가 있으면 혼자 읽어도 뜻이 통하는 질문으로 바꾼다. 없으면 그대로."""
+    return await condense_question(inputs.get("history") or [], inputs["question"])
 
-    결과 딕셔너리에 question, docs(검색된 조항), messages, answer(ChatAnswer, 사용량),
-    articles(검색된 조항 번호 목록)가 모두 남는다.
+
+def build_rag_chain(k: int = TOP_K):
+    """{"question", "history"} → 독립 질문 → 조항 검색 → 메시지 조립 → 구조화 답변.
+
+    결과 딕셔너리에 question, standalone(검색에 쓴 질문), docs, messages, answer가 모두 남는다.
     """
     retriever = build_retriever(k)
     return (
-        clean_question
-        | RunnablePassthrough.assign(docs=itemgetter("question") | retriever)
+        RunnablePassthrough.assign(standalone=RunnableLambda(make_standalone))
+        | RunnablePassthrough.assign(docs=itemgetter("standalone") | retriever)
         | RunnablePassthrough.assign(messages=RunnableLambda(build_messages))
         | RunnablePassthrough.assign(answer=itemgetter("messages") | RunnableLambda(generate_answer))
-        | RunnablePassthrough.assign(articles=itemgetter("docs") | RunnableLambda(lambda docs: [d.metadata["article"] for d in docs]))
     )

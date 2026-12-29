@@ -9,7 +9,7 @@ dependencies = [
     "flashrank>=0.2.10",
     "grandalf>=0.8",
     "httpx>=0.29.0",
-    "kiwipiepy>=0.26.0",
+    "kiwipiepy==0.25.1",
     "langchain>=1.5.2",
     "langchain-chroma>=1.2.0",
     "langchain-openai>=1.8.7",
