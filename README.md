@@ -75,7 +75,7 @@ uv run streamlit run ui.py             # 화면 (http://127.0.0.1:8501)
 | app/agent/ | tools.py(도구) · simple_agent.py(직접 만든 루프) · mcp_tools.py(MCP) · service.py(run_agent) |
 | app/routers/agent.py | /agent |
 | prompts/agent.md | 에이전트 지시문 |
-| evals/agent_cases.jsonl · agent_eval.py | 에이전트 평가셋(12문항) · 도구 선택 + 규칙 채점 |
+| evals/agent_cases.jsonl · agent_eval.py | 에이전트 평가셋(13문항) · 도구 선택 + 규칙 채점 |
 | tests/test_agent.py | 가짜 LLM으로 에이전트 · 도구 · 엔드포인트 · 채점기 테스트 (API 비용 없음) |
 | ui.py | 업무 도우미 / 규정 검색 / 자유 대화, 직원 선택 |
 
@@ -102,11 +102,12 @@ v0.4부터 평가셋이 바뀌었다(45문항: followup 3문항 추가). v0.3 �
 | v0.4 | txt · 장 머리말 + hybrid + rewrite | 96% / 96% | 100% | 73% | 100% | 100% | 100% | 89% | 98% | 100% | $0.0067 | 2.8초 |
 
 ## 에이전트 점수표
-에이전트 평가셋 12문항 × 3회. 도구 선택 = 써야 할 도구를 다 쓴 비율, 규칙 = grade_rule 통과 비율.
+에이전트 평가셋 13문항 × 3회(v0.5-agent 줄은 a13을 더하기 전 12문항). 도구 선택 = 써야 할 도구를 다 쓴 비율, 규칙 = grade_rule 통과 비율.
 
 | 버전 | 설정 | 도구 선택(평균) | 규칙(평균) | 둘 다(평균/최저) | 평균 도구 수 | 문항당 |
 |---|---|---|---|---|---|---|
 | v0.5-agent | hybrid + rewrite, MCP on | 92% | 97% | 92% / 92% | 1.6 | 6.0초 |
+| v0.5-agent-desc | 위 설정 + my_leave 설명 보강 | 100% | 100% | 100% / 100% | 1.5 | 5.4초 |
 
 ## 평가 방법
 uv run python -m evals.retrieval --search hybrid --rewrite rewrite --reranker none --label 이름   # 검색 점수 (싸다)
