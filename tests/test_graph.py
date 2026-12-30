@@ -1,7 +1,9 @@
 # tests/test_graph.py — STEP 06 그래프를 가짜 LLM으로 확인한다 (API 비용 없이 돈다)
 import asyncio
 
-from langchain_core.messages import HumanMessage
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.checkpoint.memory import InMemorySaver
 
 from app.agent.tools import add_business_days
 from app.graph.agent_graph import build_agent_graph
@@ -9,6 +11,8 @@ from tests.test_agent import ANSWER, ScriptedModel, call  # STEP 05의 가짜 LL
 
 # tests/test_graph.py — import에 추가
 from app.graph.self_rag import build_checked_retriever
+
+CFG = {"configurable": {"thread_id": "t1"}}
 
 
 def test_graph_runs_same_script_as_simple_agent():
@@ -68,3 +72,27 @@ def test_checked_retriever_gives_up():
     rag = build_checked_retriever(search=FakeSearch(), grade=never, rewrite=fake_rewrite, max_retries=1)
     state = asyncio.run(rag.ainvoke({"question": "회사 주차장은 몇 대?"}))
     assert state["attempts"] == 2 and state["kept"] == []  # 한 번만 다시 찾고 멈춘다
+
+
+# ── 3장: 대화 기억 ────────────────────────────────────────────
+def test_memory_keeps_thread():
+    model = ScriptedModel(messages=iter([call("ChatAnswer", ANSWER, f"c{i}") for i in range(3)]))
+    graph = build_agent_graph(model, [add_business_days], "테스트", checkpointer=InMemorySaver())
+    asyncio.run(graph.ainvoke({"messages": [HumanMessage("첫 질문")]}, CFG))
+    state = asyncio.run(graph.ainvoke({"messages": [HumanMessage("두 번째 질문")]}, CFG))
+    assert [m.content for m in state["messages"] if isinstance(m, HumanMessage)] == ["첫 질문", "두 번째 질문"]
+    other = asyncio.run(graph.ainvoke({"messages": [HumanMessage("다른 방")]}, {"configurable": {"thread_id": "t2"}}))
+    assert len([m for m in other["messages"] if isinstance(m, HumanMessage)]) == 1  # 대화방이 다르면 기억도 다르다
+
+
+def test_long_conversation_is_summarized(monkeypatch):
+    from app.graph import agent_graph
+
+    monkeypatch.setattr(agent_graph, "MEMORY_KEEP_TURNS", 2)
+    model = ScriptedModel(messages=iter([call("ChatAnswer", ANSWER, f"c{i}") for i in range(4)]))
+    summarizer = GenericFakeChatModel(messages=iter([AIMessage("직원이 출장 보고서 기한(5영업일)을 물었다.")] * 2))
+    graph = build_agent_graph(model, [add_business_days], "테스트", checkpointer=InMemorySaver(), summarizer=summarizer)
+    for q in ["질문1", "질문2", "질문3"]:
+        state = asyncio.run(graph.ainvoke({"messages": [HumanMessage(q)]}, CFG))
+    assert [m.content for m in state["messages"] if isinstance(m, HumanMessage)] == ["질문2", "질문3"]
+    assert state["summary"].startswith("직원이 출장 보고서")
