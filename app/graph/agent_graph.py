@@ -11,6 +11,13 @@ from app.config import MEMORY_KEEP_TURNS
 from app.prompts import load_prompt
 from app.schemas import ChatAnswer
 
+# app/graph/agent_graph.py — import에 추가
+from langgraph.types import interrupt
+
+# app/graph/agent_graph.py — AgentState 위에 추가
+# 도전 — app/graph/agent_graph.py
+RISKY_TOOLS = {"submit_leave_request", "cancel_leave_request"}  # 이름 하나만 더한다
+
 
 class AgentState(TypedDict):
     """그래프가 노드 사이에서 주고받는 상태"""
@@ -23,6 +30,8 @@ class AgentState(TypedDict):
 def build_agent_graph(model, tools: list[BaseTool], system_prompt: str, checkpointer=None, summarizer=None):
     """model → (tools | answer) 그래프를 만든다. summarizer를 주면 긴 대화를 요약한다(3장)."""
     llm = model.bind_tools([*tools, ChatAnswer], tool_choice="any")  # STEP 05 3장과 같다: 답도 '답하기 도구'로 받는다
+# app/graph/agent_graph.py — build_agent_graph 안
+    tools_by_name = {t.name: t for t in tools}  # 4장에서 처음 더하는 줄 (llm = ... 바로 아래). approve 노드가 이름으로 도구를 찾을 때 쓴다
 
     # ── 노드 ────────────────────────────────────────────────
     async def call_model(state: AgentState) -> dict:
@@ -50,15 +59,40 @@ def build_agent_graph(model, tools: list[BaseTool], system_prompt: str, checkpoi
                 return {"answer": ChatAnswer(**c["args"]).model_dump(), "messages": done}  # 모양 검사 후 dict로
         return {"answer": ChatAnswer(answer=ai.text, category="기타", found_in_rules=False, sources=[]).model_dump(), "messages": done}
 
+    async def approve(state: AgentState) -> dict:
+        """④ 사람 승인: 위험한 도구는 멈춰서 직원에게 묻고, 답에 따라 실행 · 수정 실행 · 거절한다."""
+        ai: AIMessage = state["messages"][-1]
+        results = []
+        for call in ai.tool_calls:
+            tool = tools_by_name[call["name"]]
+            if call["name"] not in RISKY_TOOLS:  # 같은 차례의 일반 도구는 그대로 실행한다
+                results.append(ToolMessage(str(await tool.ainvoke(call["args"])), tool_call_id=call["id"]))
+                continue
+# 확장 — app/graph/agent_graph.py의 approve 안, interrupt 줄을 바꾼다
+            note = str(tools_by_name["my_leave"].invoke({})) if "my_leave" in tools_by_name else ""  # 결정에 도움이 될 정보
+            decision = interrupt({"tool": call["name"], "args": call["args"], "note": note})
+            if decision["type"] == "approve":
+                text = await tool.ainvoke(call["args"])
+            elif decision["type"] == "edit":
+                args = {**call["args"], **decision.get("args", {})}
+                text = f"직원이 값을 고쳐 실행했다(실행한 값: {args}). " + await tool.ainvoke(args)
+            else:
+                text = f"직원이 거절해 실행하지 않았다. 사유: {decision.get('reason') or '없음'}. 다시 시도하지 않는다."
+            results.append(ToolMessage(text, tool_call_id=call["id"]))
+        return {"messages": results}
+
     # ── 갈림길 ──────────────────────────────────────────────
     def route_start(state: AgentState) -> str:
         return "summarize" if summarizer and _old_messages(state["messages"]) else "model"
 
+    # ── 갈림길 (바뀜) ─────────────────────────────────────────
     def route_after_model(state: AgentState) -> str:
         ai: AIMessage = state["messages"][-1]
         names = [c["name"] for c in ai.tool_calls]
         if not names or "ChatAnswer" in names:
             return "answer"
+        if RISKY_TOOLS & set(names):  # 위험한 도구가 하나라도 있으면 승인으로
+            return "approve"
         return "tools"
 
     # ── 조립 ────────────────────────────────────────────────
@@ -69,7 +103,10 @@ def build_agent_graph(model, tools: list[BaseTool], system_prompt: str, checkpoi
     graph.add_node("answer", answer)
     graph.add_conditional_edges(START, route_start, ["summarize", "model"])  # 대화가 길면 요약부터 한다 (3장)
     graph.add_edge("summarize", "model")
-    graph.add_conditional_edges("model", route_after_model, ["tools", "answer"])
+    # ── 조립 (바뀐 줄) ─────────────────────────────────────
+    graph.add_node("approve", approve)
+    graph.add_conditional_edges("model", route_after_model, ["tools", "approve", "answer"])  # "approve"를 더한다
+    graph.add_edge("approve", "model")
     graph.add_edge("tools", "model")
     graph.add_edge("answer", END)
     return graph.compile(checkpointer=checkpointer)
