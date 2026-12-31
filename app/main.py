@@ -6,6 +6,11 @@ from fastapi import FastAPI
 
 from app.routers import agent, ask, chat, memos  # agent를 더한다
 
+# app/main.py — 바뀐 줄
+from contextlib import asynccontextmanager
+
+from app.agent.service import close_checkpointer
+
 Path("data").mkdir(exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
@@ -17,7 +22,13 @@ logging.basicConfig(
 )
 
 # app/main.py (변경 부분)
-app = FastAPI(title="사내 규정 도우미 API", version="0.5.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield  # 서버가 도는 동안
+    await close_checkpointer()  # 서버가 꺼질 때: 대화 저장소(checkpoints.db) 연결을 닫는다 (STEP 06)
+
+
+app = FastAPI(title="사내 규정 도우미 API", version="0.6.0", lifespan=lifespan)
 app.include_router(chat.router)
 app.include_router(memos.router)
 app.include_router(ask.router)
